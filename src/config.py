@@ -9,11 +9,11 @@ GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 EMBEDDING_MODEL_VN = "text-embedding-3-large"
 GOOGLE_EMBEDDING_MODEL = "gemini-embedding-001"
-ROUTING_MODEL = "gemini-3-flash-preview"
+ROUTING_MODEL = "gemini-2.5-flash-lite"
 RERANKING_MODEL = ""
-RESPONSE_MODEL = "gemini-3-flash-preview"
-REWRITE_MODEL = "gemini-3-flash-preview"
-ANALYSIS_MODEL = "gemini-3-flash-preview"
+RESPONSE_MODEL = "gemini-2.5-flash-lite"
+REWRITE_MODEL = "gemini-2.5-flash-lite"
+ANALYSIS_MODEL = "gemini-2.5-flash-lite"
 
 class DataPaths:
     FINAL_LAPTOP_DATA = r"src\crawl_data\final_data\laptop.txt"
@@ -22,7 +22,7 @@ class DataPaths:
     FINAL_CSVC_DATA = r"src\crawl_data\final_data\csvc.txt"
 
 class RAG_config:
-    top_k_result: int = 3
+    top_k_result: int = 5
     chunk_size: int = 1000
     chunk_overlap: int = 200
     persist_directory: str = r"src\vector_store\chroma_collections"

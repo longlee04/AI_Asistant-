@@ -1,6 +1,11 @@
 venv/
 .env
+.env.example
 __pycache__/
 src/vector_store/chroma_collections/
+qdrant_data/
 app.log
-test.ipynb
+*.ipynb
+!src/crawl_data/*.ipynb
+*.md
+!README.md

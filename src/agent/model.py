@@ -20,6 +20,7 @@ class FinalState(TypedDict):
     query: str 
     original_query: str
     need_decomposition: bool
+    need_answer_direction: bool
     execution_plan: str
     sub_queries: List[str] 
     query_results: Dict[str, List[Document]]
@@ -47,6 +48,9 @@ class QueryRewrite(BaseModel):
 
 class QueryAnalysis(BaseModel):
     """output schema for query analysis node"""
+    need_answer_direction: bool = Field(
+        description= "câu hỏi có cần trả lời luôn hay không hay phải cần phải phân tích và truy vấn thêm thông tin để trả lời"
+    )
     need_decomposition: bool = Field(
         description= "Câu hỏi có phức tạp và cần phải phân tách ra thành các câu hỏi nhỏ không"
     )

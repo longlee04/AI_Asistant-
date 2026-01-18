@@ -58,7 +58,8 @@ class ChromaVectorStore:
         vector_store = Chroma(
             client= self.client,
             embedding_function = self.embedding_function,
-            collection_name= collection_name
+            collection_name= collection_name,
+            persist_directory= self.rag_config.persist_directory
         )
         logger.info(f"Loaded existing collection: {collection_name}")
         return vector_store
@@ -71,7 +72,8 @@ class ChromaVectorStore:
             documents=documents,
             client= self.client,
             embedding= self.embedding_function,
-            collection_name= collection_name
+            collection_name= collection_name,
+            persist_directory= self.rag_config.persist_directory
         )
         logger.info(f"Created new collection: {collection_name}")
 

@@ -5,7 +5,8 @@ def setup_logger():
         level= logging.INFO,
         format='%(asctime)s - %(levelname)s - [%(filename)s:%(lineno)d - %(funcName)s()] - %(message)s',
         filename= 'app.log',
-        filemode= 'w'
+        filemode= 'w',
+        encoding= 'utf-8'
     )
     logger = logging.getLogger()
     return logger

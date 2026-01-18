@@ -6,9 +6,10 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.documents import Document
 from typing import List, Dict
 from src.logger import logger
-from src.config import REWRITE_MODEL, ROUTING_MODEL, RERANKING_MODEL, RESPONSE_MODEL, GROQ_API_KEY, ANALYSIS_MODEL, GOOGLE_API_KEY
+from src.config import REWRITE_MODEL, ROUTING_MODEL, RERANKING_MODEL, RESPONSE_MODEL, GROQ_API_KEY, ANALYSIS_MODEL, GOOGLE_API_KEY, rag_config
 # from src.main import LaptopRAG
 from src.vector_store.chroma import ChromaVectorStore
+from src.vector_store.qdrant import QdrantVTS
 from src.config import CollectionNames
 import asyncio
 
@@ -16,8 +17,10 @@ class RAGNodes:
     def __init__(self):
         # self.laptop_rag = LaptopRAG()
         self.collection_names = CollectionNames()
-        self.chroma_vector_store = ChromaVectorStore()
-        self.chroma_vector_store.initialize_collections()
+        # self.qdrant_vector_store = ChromaVectorStore()
+        # self.qdrant_vector_store.initialize_collections()
+        self.qdrant_vector_store = QdrantVTS()
+        self.qdrant_vector_store.initialize_collections()
 
     async def query_rewrite_node(self, state: RAGState) -> RAGState:
         """node for query rewrite"""
@@ -35,7 +38,7 @@ class RAGNodes:
             state['rewrited_query'] = query
             return state
         
-        logger.info("Rewriting query...")
+        logger.info("query_rewrite_node is running...")
 
         rewrite_result = await rewrite_chain.ainvoke({
             'query': query,
@@ -61,7 +64,7 @@ class RAGNodes:
                                  api_key= GOOGLE_API_KEY)
         routing_chain = ChatPromptTemplate.from_template(ROUTING_PROMPT) | routing_llm.with_structured_output(QueryRouting)
 
-        logger.info("Routing query...")
+        logger.info("query_routing_node is running...")
         routing_result = await routing_chain.ainvoke({
             'query': rewrited_query
         })
@@ -78,12 +81,12 @@ class RAGNodes:
     async def laptop_retrieve_node(self, state: RAGState) -> RAGState:
         """node for laptop retrieve docs"""
         rewrite_query = state['rewrited_query']
-        logger.info("Retrieving documents from laptop collection...")
+        logger.info("laptop_retrieve_node is running...")
         try:
-            print(rewrite_query)
-            laptop_collection = self.chroma_vector_store.laptop_collection
-            results = await self.chroma_vector_store.hybrid_search(rewrite_query, laptop_collection)
-            print(results)
+            # print(rewrite_query)
+            laptop_collection = self.qdrant_vector_store.laptop_collection
+            results = await self.qdrant_vector_store.hybrid_search(rewrite_query, laptop_collection)
+            # print(results)
             # logger.info(f"retrieved {len(results)} documents from laptop collection")
             logger.info(f"retrieved {len(results)} documents from laptop collection")
             logger.info(f"type of results : {type(results)}")
@@ -100,9 +103,9 @@ class RAGNodes:
     async def csbh_retrieve_node(self, state: RAGState) -> RAGState:
         """node for chinh sach bao hanh retrieve docs"""
         rewrite_query = state['rewrited_query']
-        logger.info("Retrieving documents from csbh collection...")
-        csbh_collection = self.chroma_vector_store.csbh_collection
-        results = await self.chroma_vector_store.hybrid_search(query= rewrite_query, vector_store= csbh_collection)
+        logger.info("csbh_retrieve_node is running...")
+        csbh_collection = self.qdrant_vector_store.csbh_collection
+        results = await self.qdrant_vector_store.hybrid_search(query= rewrite_query, vector_store= csbh_collection)
         logger.info(f"retrieved {len(results)} documents from csbh collection")
         logger.info(f"type of results : {type(results)}")
 
@@ -114,9 +117,9 @@ class RAGNodes:
     async def csdt_retrieve_node(self, state: RAGState) -> RAGState:
         """node for chinh sach doi tra retrieve docs"""
         rewrite_query = state['rewrited_query']
-        logger.info("Retrieving documents from laptop collection...")
-        csdt_collection = self.chroma_vector_store.csdt_collection
-        results = await self.chroma_vector_store.hybrid_search(query= rewrite_query, vector_store= csdt_collection)
+        logger.info("csdt_retrieve_node is running...")
+        csdt_collection = self.qdrant_vector_store.csdt_collection
+        results = await self.qdrant_vector_store.hybrid_search(query= rewrite_query, vector_store= csdt_collection)
         logger.info(f"retrieved {len(results)} documents from csdt collection")
         logger.info(f"type of results : {type(results)}")
         state.update({
@@ -127,9 +130,9 @@ class RAGNodes:
     async def csvc_retrieve_node(self, state: RAGState) -> RAGState:
         """node for chinh sach van chuyen retrieve docs"""
         rewrite_query = state['rewrited_query']
-        logger.info("Retrieving documents from laptop collection...")
-        csvc_collection = self.chroma_vector_store.csvc_collection
-        results = await self.chroma_vector_store.hybrid_search(query= rewrite_query, vector_store= csvc_collection)
+        logger.info("csvc_retrieve_node is running...")
+        csvc_collection = self.qdrant_vector_store.csvc_collection
+        results = await self.qdrant_vector_store.hybrid_search(query= rewrite_query, vector_store= csvc_collection)
         logger.info(f"retrieved {len(results)} documents from csvc collection")
         logger.info(f"type of results : {type(results)}")
         state.update({
@@ -153,7 +156,7 @@ class RAGNodes:
                                   api_key= GOOGLE_API_KEY)
         reponse_chain = ChatPromptTemplate.from_template(RESPONSE_PROMPT) | response_llm
 
-        logger.info("Generating response...")
+        logger.info("generate_node is running...")
         response = await reponse_chain.ainvoke({
             'query': query,
             'context': context
@@ -169,28 +172,30 @@ class FinalNodes:
     def __init__(self):
         from src.agent.graphs import RAGGraph
         self.rag_processor = RAGGraph().implement_graph()
+        self.rag_config = rag_config
 
-    def query_analysis_node(self, state: FinalState) -> FinalState:
+    async def query_analysis_node(self, state: FinalState) -> FinalState:
         query_analysis_prompt = ChatPromptTemplate.from_template(QUERY_ANALYSIS_PROMPT)
         llm = ChatGoogleGenerativeAI(model= ANALYSIS_MODEL,
                        temperature=0,
                          api_key= GOOGLE_API_KEY)
         analysis_chain = query_analysis_prompt | llm.with_structured_output(QueryAnalysis)
 
-        logger.info("Analyzing query...")
+        logger.info("query_analysis_node is running...")
+        # logger.info(f"analyzied state: {state}")
 
-        results: QueryAnalysis = analysis_chain.invoke({
+        results: QueryAnalysis = await analysis_chain.ainvoke({
             'query': state['query']
         })
 
-        print(f"response from query_analysis_node: {results}")
+        # print(f"response from query_analysis_node: {results}")
 
         return{
-            **state,
             'original_query': state['query'],
             'need_decomposition': results.need_decomposition,
             'sub_queries' : results.sub_queries,
             'execution_plan': results.execution_plan,
+            'need_answer_direction': results.need_answer_direction
         }
     
     async def process_queries(self, state: FinalState) -> FinalState:
@@ -202,19 +207,21 @@ class FinalNodes:
 
         query_results = {}
 
+        logger.info(f"state after query_analysis_node: {state}")
+        logger.info("process_queries node is running...")
+
         if not need_decomposition :
-            print("processing single query  from rag_processor")
+            logger.info("processing single query from rag_processor")
             rag_result = await self._process_single_query(query)
             query_results[rag_result['query']] = rag_result['retrived_docs']
 
             return {
-                **state,
                 'all_retrieved_docs' : rag_result['retrived_docs'],
                 'query_results' : query_results
             }
         
         elif execution_plan == 'parallel':
-            print(f"processing {len(sub_queries)} query parallel")
+            # print(f"processing {len(sub_queries)} query parallel")
 
             tasks = [self._process_single_query(query, need_rewrite= False) for query in sub_queries ]
 
@@ -222,16 +229,14 @@ class FinalNodes:
             for result in results:
                 query_results[result['query']] = result['retrived_docs']
             
-            return {**state,
-                    'query_results' : query_results}
+            return {'query_results' : query_results}
             
         else:
-            print(f"processing {len(sub_queries)} query sequentially")
+            # print(f"processing {len(sub_queries)} query sequentially")
             results = await self._process_single_query(query=query, need_rewrite= True)
             query_results[query] = results['retrived_docs']
 
             return {
-                **state,
                 'query_results' : query_results
             }
 
@@ -256,33 +261,36 @@ class FinalNodes:
     
     def dict_to_text(self, query_results: Dict[str, List[Document]]) -> str:
         """convert dict of query results from rag processor to text format"""
-        query_combined = ""
-        for sub_query, docs in query_results.items():
-            doc_combined = "\n".join([f"- {doc.page_content}" for doc in docs])
-            query_combined += f"**Câu hỏi con: {sub_query}\n Thông tin liên quan:\n{doc_combined}\n----------------\n"
+        if query_results:
+            query_combined = ""
+            for sub_query, docs in query_results.items():
+                top_k = min(self.rag_config.top_k_result, len(docs))
+                doc_combined = "\n".join([f"- {doc.page_content}" for doc in docs[:top_k]])
+                query_combined += f"**Câu hỏi con: {sub_query}\n Thông tin liên quan:\n{doc_combined}\n----------------\n"
 
-        return query_combined.strip()
-        
-    def final_generate_node(self, state: FinalState) -> FinalState:
+            return query_combined.strip()
+        else:
+            return "hãy trả lời trực tiếp với khách hàng không cần thông tin liên quan."
+
+    async def final_generate_node(self, state: FinalState) -> FinalState:
         """final node for answer user question"""
-        original_quey = state['original_query']
-        need_decompositon = state['need_decomposition']
-        query_results = state['query_results']
-        all_docs = state.get('all_retrieved_docs', [])
+        original_query = state['original_query']
+        # need_decompositon = state['need_decomposition']
+        query_results = state.get("query_results", {})
+        # all_docs = state.get('all_retrieved_docs', [])
 
         # if all_docs:
         response_llm = ChatGoogleGenerativeAI(model= RESPONSE_MODEL, 
                                 api_key= GOOGLE_API_KEY)
-        reponse_chain = ChatPromptTemplate.from_template(FINAL_RESPONSE_PROMPT) | response_llm
+        response_chain = ChatPromptTemplate.from_template(FINAL_RESPONSE_PROMPT) | response_llm
         query_combined = self.dict_to_text(query_results)
-        logger.info("Generating final response...")
-        final_response = reponse_chain.invoke({
-            'original_query': original_quey,
+        logger.info("final_generate_node is running...")
+        final_response = await response_chain.ainvoke({
+            'original_query': original_query,
             'query_combined': query_combined
         })
 
         return {
-            **state,
             'final_answer': final_response.content
         }
         

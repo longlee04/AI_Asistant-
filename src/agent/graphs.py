@@ -68,8 +68,14 @@ class FinalGraph:
         # self.memory_saver = memory_saver if memory_saver else MemorySaver()
     
     def route_to_answering_directly(self, state: FinalState):
-        need_answer_direction = state.get("need_answer_diection", False)
-        return "final_generate_node" if need_answer_direction else "process_queries"
+        need_answer_direction = state.get("need_answer_direction", False)
+        logger.info(f"need answer directly: {need_answer_direction}")
+
+        if need_answer_direction:
+            return "final_generate_node"
+        else:
+            return "process_queries"
+        
 
     def implement_graph(self):
         # initialize stateGraph
@@ -94,8 +100,7 @@ class FinalGraph:
         # set entry point 
         final_graph.set_entry_point("query_analysis_node")
 
-        # analyze -> process -> final generate
-        final_graph.add_edge("query_analysis_node", "process_queries")
+        # process -> final generate
         final_graph.add_edge("process_queries", "final_generate_node")
         final_graph.add_edge("final_generate_node", END)
 

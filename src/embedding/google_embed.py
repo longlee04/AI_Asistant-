@@ -1,12 +1,14 @@
 from src.embedding.base import BaseEmbeddingAPI
 from typing import List
 from google import genai
+from langchain_core.embeddings import Embeddings
 # from config import GOOGLE_API_KEY, GOOGLE_EMBEDDING_MODEL
 
-class GoogleEmbedding(BaseEmbeddingAPI):
+class GoogleEmbedding(Embeddings):
     
     def __init__(self, api_key, model):
-        super().__init__(api_key,model)
+        self.api_key = api_key
+        self.model = model
     
     def initialize_client(self):
         client = genai.Client(api_key=self.api_key)

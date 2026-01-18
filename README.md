@@ -60,15 +60,6 @@ AI_Asistant/
         └── csvc_collection/
 ```
 
-## 🔧 Yêu cầu hệ thống
-
-- **Python**: 3.10+
-- **Docker**: 20.10+ (cho deployment với Docker)
-- **RAM**: Tối thiểu 8GB
-- **API Keys**: 
-  - Google API Key (cho embedding & LLM)
-  - Groq API Key (tùy chọn, cho LLM)
-
 ## 🚀 Cài đặt và chạy
 
 ### Phương án 1: Chạy với Docker Compose (Khuyến nghị)

@@ -18,7 +18,7 @@ st.set_page_config(
 )
 
 # Title
-st.title("💻 An Khang Laptop Assitant")
+st.title("💻An Khang Laptop Assitant")
 st.markdown("---")
 
 # Sidebar

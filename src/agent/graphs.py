@@ -63,7 +63,7 @@ class RAGGraph:
 
 class FinalGraph:
     def __init__(self):
-        # self.rag_processor = RAGGraph().implement_graph()
+        self.rag_processor = RAGGraph().implement_graph()
         self.final_node = FinalNodes()
         # self.memory_saver = memory_saver if memory_saver else MemorySaver()
     

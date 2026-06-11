@@ -1,9 +1,10 @@
 from src.agent.model import RAGState, QueryRouting, QueryRewrite, QueryAnalysis, FinalState
 from src.prompts.rag_prompts import RESPONSE_PROMPT, REWRITE_PROMPT, ROUTING_PROMPT, QUERY_ANALYSIS_PROMPT, FINAL_RESPONSE_PROMPT
 from langchain_groq import ChatGroq
-from langchain_google_genai import ChatGoogleGenerativeAI
+# from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.documents import Document
+
 from typing import List, Dict
 from src.logger import logger
 from src.config import REWRITE_MODEL, ROUTING_MODEL, RERANKING_MODEL, RESPONSE_MODEL, GROQ_API_KEY, ANALYSIS_MODEL, GOOGLE_API_KEY, rag_config
@@ -29,9 +30,9 @@ class RAGNodes:
         need_rewrite = state.get('need_rewrite', False)
 
         # implement rewrite chain
-        rewrite_llm = ChatGoogleGenerativeAI(model= REWRITE_MODEL,
+        rewrite_llm = ChatGroq(model= REWRITE_MODEL,
                                max_tokens=None,
-                                api_key= GOOGLE_API_KEY)
+                                api_key= GROQ_API_KEY)
         rewrite_chain = ChatPromptTemplate.from_template(REWRITE_PROMPT) | rewrite_llm.with_structured_output(QueryRewrite)
 
         if not need_rewrite:
@@ -60,8 +61,8 @@ class RAGNodes:
         rewrited_query = state['rewrited_query']
         
         # implement routing chain
-        routing_llm = ChatGoogleGenerativeAI(model= ROUTING_MODEL,     
-                                 api_key= GOOGLE_API_KEY)
+        routing_llm = ChatGroq(model= ROUTING_MODEL,     
+                                 api_key= GROQ_API_KEY)
         routing_chain = ChatPromptTemplate.from_template(ROUTING_PROMPT) | routing_llm.with_structured_output(QueryRouting)
 
         logger.info("query_routing_node is running...")
@@ -152,8 +153,8 @@ class RAGNodes:
             context = "\n".join([doc.page_content for doc in retrieved_docs])
 
         # implement response generation chain
-        response_llm = ChatGoogleGenerativeAI(model= RESPONSE_MODEL,
-                                  api_key= GOOGLE_API_KEY)
+        response_llm = ChatGroq(model= RESPONSE_MODEL,
+                                  api_key= GROQ_API_KEY)
         reponse_chain = ChatPromptTemplate.from_template(RESPONSE_PROMPT) | response_llm
 
         logger.info("generate_node is running...")
@@ -176,9 +177,9 @@ class FinalNodes:
 
     async def query_analysis_node(self, state: FinalState) -> FinalState:
         query_analysis_prompt = ChatPromptTemplate.from_template(QUERY_ANALYSIS_PROMPT)
-        llm = ChatGoogleGenerativeAI(model= ANALYSIS_MODEL,
+        llm = ChatGroq(model= ANALYSIS_MODEL,
                        temperature=0,
-                         api_key= GOOGLE_API_KEY)
+                         api_key= GROQ_API_KEY)
         analysis_chain = query_analysis_prompt | llm.with_structured_output(QueryAnalysis)
 
         logger.info("query_analysis_node is running...")
@@ -280,8 +281,8 @@ class FinalNodes:
         # all_docs = state.get('all_retrieved_docs', [])
 
         # if all_docs:
-        response_llm = ChatGoogleGenerativeAI(model= RESPONSE_MODEL, 
-                                api_key= GOOGLE_API_KEY)
+        response_llm = ChatGroq(model= RESPONSE_MODEL, 
+                                api_key= GROQ_API_KEY)
         response_chain = ChatPromptTemplate.from_template(FINAL_RESPONSE_PROMPT) | response_llm
         query_combined = self.dict_to_text(query_results)
         logger.info("final_generate_node is running...")

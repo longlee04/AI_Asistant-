@@ -9,11 +9,11 @@ GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 EMBEDDING_MODEL_VN = "text-embedding-3-large"
 GOOGLE_EMBEDDING_MODEL = "gemini-embedding-001"
-ROUTING_MODEL = "gemini-2.5-flash-lite"
+ROUTING_MODEL = "llama-3.1-8b-instant"
 RERANKING_MODEL = ""
-RESPONSE_MODEL = "gemini-2.5-flash-lite"
-REWRITE_MODEL = "gemini-2.5-flash-lite"
-ANALYSIS_MODEL = "gemini-2.5-flash-lite"
+RESPONSE_MODEL = "llama-3.1-8b-instant"
+REWRITE_MODEL = "llama-3.1-8b-instant"
+ANALYSIS_MODEL = "llama-3.1-8b-instant"
 
 class DataPaths:
     FINAL_LAPTOP_DATA = r"src\crawl_data\final_data\laptop.txt"
